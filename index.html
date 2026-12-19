@@ -205,6 +205,35 @@
   .modal .row button{flex:1;padding:13px 6px}
   .modal .btn-danger{background:var(--bad);color:#fff}
 
+  /* ---------- home / practice ---------- */
+  .mode{margin-top:18px}
+  .mode .mode-icon{font-size:1.9rem;line-height:1}
+  .mode h2{margin:8px 0 4px;font-size:1.25rem}
+  .mode p{margin:0 0 16px;color:var(--muted);font-size:.94rem}
+  .mode .row{display:flex;gap:10px}
+  .mode .row button{flex:1}
+  .back-btn{
+    background:none;color:var(--pri);padding:4px 0 10px;font-size:.95rem;font-weight:700;
+  }
+  .opt.correct{border-color:var(--ok);background:var(--ok-soft);font-weight:700}
+  .opt.correct .letter{background:var(--ok);border-color:var(--ok);color:#fff}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+  .opt.wrong .letter{background:var(--bad);border-color:var(--bad);color:#fff}
+  .opt .mark{margin-left:auto;font-size:.8rem;font-weight:800;white-space:nowrap;padding-top:5px}
+  .opt .mark.c{color:var(--ok)} .opt .mark.w{color:var(--bad)}
+  .opt:disabled{cursor:default;opacity:1}
+  .feedback{
+    margin-top:14px;border-radius:12px;padding:12px 15px;font-weight:700;font-size:.98rem;
+  }
+  .feedback.ok{background:var(--ok-soft);color:var(--ok)}
+  .feedback.bad{background:var(--bad-soft);color:var(--bad)}
+  .jump-row{display:flex;gap:8px;align-items:center;margin-top:16px;font-size:.9rem;color:var(--muted)}
+  .jump-row input{
+    width:76px;font:inherit;padding:9px 10px;border:1.5px solid var(--line);
+    border-radius:10px;background:var(--card);color:var(--txt);text-align:center;
+  }
+  .jump-row button{padding:9px 16px}
+
   footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:26px}
 </style>
 </head>
@@ -215,15 +244,35 @@
     <div class="cross">✚</div>
     <div>
       <h1>急救複習題</h1>
-      <p>隨機測驗 · 答對 30 題或以上為合格</p>
+      <p>練習模式即時睇答案 · 模擬測驗答對 30 題合格</p>
     </div>
   </div>
 </header>
 
 <div class="wrap">
 
+  <!-- HOME -->
+  <section id="home">
+    <div class="card mode">
+      <div class="mode-icon">🎯</div>
+      <h2>練習模式 Practice</h2>
+      <p>逐題做 MC，揀完即刻顯示正確答案，啱晒溫書記答案。題庫共 243 題，可以順序做晒，或者隨機次序。</p>
+      <div class="row">
+        <button class="btn-pri" id="btnPracticeSeq">順序練習（1 → 243）</button>
+        <button class="btn-ghost" id="btnPracticeRnd">隨機練習</button>
+      </div>
+    </div>
+    <div class="card mode">
+      <div class="mode-icon">📝</div>
+      <h2>模擬測驗 Original</h2>
+      <p>原版測驗：隨機抽 50 題，答對 30 題或以上為合格，交卷後先計分同睇答案。</p>
+      <button class="btn-pri" id="btnOriginal">進入原版測驗</button>
+    </div>
+  </section>
+
   <!-- START -->
-  <section id="start" class="card">
+  <section id="start" class="card hidden">
+    <button class="back-btn" id="btnBackFromStart">← 返回主頁</button>
     <h2>測驗說明</h2>
     <div class="stats">
       <div class="stat"><b>243</b><span>題庫總數</span></div>
@@ -270,6 +319,38 @@
     </div>
   </section>
 
+  <!-- PRACTICE -->
+  <section id="practice" class="hidden">
+    <div class="quiz-top">
+      <div class="quiz-meta">
+        <span class="pos" id="pPos">第 1 / 243 題</span>
+        <span class="spacer"></span>
+        <span id="pScore"></span>
+      </div>
+      <div class="bar"><i id="pBarFill"></i></div>
+      <div class="answered-note" id="pNote"></div>
+    </div>
+
+    <div class="card qcard">
+      <button class="back-btn" id="btnBackFromPractice">← 返回主頁</button>
+      <div><span class="qchip" id="pChip"></span></div>
+      <p class="qtext" id="pQtext"></p>
+      <div id="pOpts"></div>
+      <div id="pFeedback"></div>
+      <div class="jump-row">
+        <span>跳去第</span>
+        <input type="number" id="pJumpInput" min="1" max="243" inputmode="numeric" placeholder="題號">
+        <span>題</span>
+        <button class="btn-ghost" id="pJumpBtn">跳去</button>
+      </div>
+    </div>
+
+    <div class="quiz-nav">
+      <button class="btn-ghost" id="pPrev">← 上一題</button>
+      <button class="btn-next" id="pNext">下一題 →</button>
+    </div>
+  </section>
+
   <!-- RESULT -->
   <section id="result" class="card hidden">
     <h2 style="text-align:center">測驗結果</h2>
@@ -283,6 +364,7 @@
       <span class="switch"><input type="checkbox" id="onlyWrong"><span class="track"></span></span>
     </label>
     <button class="btn-pri" id="btnRetake">重新測驗（再隨機選 50 題）</button>
+    <button class="btn-ghost" id="btnBackFromResult" style="width:100%;margin-top:10px">← 返回主頁</button>
     <div id="review"></div>
   </section>
 
@@ -328,6 +410,8 @@ function startQuiz(){
   quiz = shuffle(BANK).slice(0, N);
   picked = new Array(N).fill(null);
   cur = 0; elapsed = 0;
+  $("home").classList.add("hidden");
+  $("practice").classList.add("hidden");
   $("start").classList.add("hidden");
   $("result").classList.add("hidden");
   $("quiz").classList.remove("hidden");
@@ -445,6 +529,82 @@ function renderReview(){
   }).join("") || '<p style="text-align:center;color:var(--muted);padding:18px 0">全部答對，冇錯題 🎉</p>';
 }
 
+/* ---------- home & practice ---------- */
+let pList = [], pCur = 0, pPicked = [];
+
+function showOnly(id){
+  ["home","start","quiz","practice","result"].forEach(v =>
+    $(v).classList.toggle("hidden", v !== id));
+  window.scrollTo({top:0});
+}
+function goHome(){
+  clearInterval(timerId);
+  clearTimeout(autoTimer);
+  showOnly("home");
+}
+
+function startPractice(shuffled){
+  pList = shuffled ? shuffle(BANK) : BANK.slice();
+  pPicked = new Array(pList.length).fill(null);
+  pCur = 0;
+  showOnly("practice");
+  renderPractice();
+}
+function pStats(){
+  let done = 0, right = 0;
+  pList.forEach((q, i) => {
+    if (pPicked[i]){ done++; if (pPicked[i] === q.ans) right++; }
+  });
+  return {done, right};
+}
+function renderPractice(){
+  const q = pList[pCur], mine = pPicked[pCur];
+  const st = pStats();
+  $("pPos").textContent = "第 " + (pCur + 1) + " / " + pList.length + " 題";
+  $("pScore").textContent = st.done ? "答對 " + st.right + " / " + st.done : "";
+  $("pBarFill").style.width = (st.done / pList.length * 100) + "%";
+  $("pNote").textContent = "已答 " + st.done + " / " + pList.length + " 題";
+  $("pChip").textContent = "題庫編號 " + q.n;
+  $("pQtext").textContent = q.q;
+  $("pOpts").innerHTML = q.o.map((text, i) => {
+    const L = LETTERS[i];
+    let cls = "", mark = "";
+    if (mine){
+      if (L === q.ans){ cls = " correct"; mark = '<span class="mark c">正確答案</span>'; }
+      else if (L === mine){ cls = " wrong"; mark = '<span class="mark w">你的答案</span>'; }
+    }
+    return '<button class="opt' + cls + '" data-letter="' + L + '"' + (mine ? " disabled" : "") + '>' +
+      '<span class="letter">' + L + '</span><span class="otext">' + esc(text) + '</span>' + mark + '</button>';
+  }).join("");
+  document.querySelectorAll("#pOpts .opt").forEach(btn => {
+    btn.onclick = () => {
+      if (pPicked[pCur]) return;
+      pPicked[pCur] = btn.dataset.letter;
+      renderPractice();
+    };
+  });
+  $("pFeedback").innerHTML = !mine ? "" :
+    mine === q.ans
+      ? '<div class="feedback ok">✓ 答對！正確答案係 ' + q.ans + '．' + esc(q.o[LETTERS.indexOf(q.ans)]) + '</div>'
+      : '<div class="feedback bad">✗ 答錯。正確答案係 ' + q.ans + '．' + esc(q.o[LETTERS.indexOf(q.ans)]) + '</div>';
+  $("pPrev").disabled = pCur === 0;
+  $("pNext").disabled = pCur === pList.length - 1;
+  $("pNext").textContent = pCur === pList.length - 1 ? "最後一題" : "下一題 →";
+}
+
+$("btnPracticeSeq").onclick = () => startPractice(false);
+$("btnPracticeRnd").onclick = () => startPractice(true);
+$("btnOriginal").onclick = () => showOnly("start");
+$("btnBackFromStart").onclick = goHome;
+$("btnBackFromPractice").onclick = goHome;
+$("btnBackFromResult").onclick = goHome;
+$("pPrev").onclick = () => { if (pCur > 0){ pCur--; renderPractice(); } };
+$("pNext").onclick = () => { if (pCur < pList.length - 1){ pCur++; renderPractice(); } };
+$("pJumpBtn").onclick = () => {
+  const v = parseInt($("pJumpInput").value, 10);
+  if (v >= 1 && v <= pList.length){ pCur = v - 1; renderPractice(); }
+};
+
 $("btnStart").onclick = startQuiz;
 $("btnRetake").onclick = startQuiz;
 $("btnPrev").onclick = () => { clearTimeout(autoTimer); if (cur > 0){ cur--; render(); } };
@@ -456,6 +616,13 @@ $("modalOk").onclick = submit;
 $("onlyWrong").onchange = renderReview;
 
 document.addEventListener("keydown", e => {
+  if (!$("practice").classList.contains("hidden")){
+    if (e.key === "ArrowRight" && pCur < pList.length - 1){ pCur++; renderPractice(); }
+    if (e.key === "ArrowLeft" && pCur > 0){ pCur--; renderPractice(); }
+    const pm = e.key.toUpperCase();
+    if (LETTERS.includes(pm) && !pPicked[pCur]){ pPicked[pCur] = pm; renderPractice(); }
+    return;
+  }
   if ($("quiz").classList.contains("hidden")) return;
   if (!$("modalBg").classList.contains("hidden")) return;
   if (e.key === "ArrowRight" && cur < N - 1){ clearTimeout(autoTimer); cur++; render(); }
